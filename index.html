@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bücher zur Weihnachtswunschliste</title>
+<style>
+:root { --border:#ddd; }
+* { box-sizing: border-box; }
+body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0 auto; max-width: 64rem; padding: 1rem; color: #222; }
+h1 { font-size: 1.4rem; margin: .4rem 0; }
+.hint { color: #666; font-size: .85rem; margin: .2rem 0 .8rem; }
+#controls { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin: 0 0 .6rem; }
+#filter { flex: 1 1 16rem; padding: .45rem .6rem; font-size: 1rem; border: 1px solid var(--border); border-radius: 6px; }
+#pricebox { flex: 1 1 13rem; }
+.pricelabel { font-size: .85rem; margin-bottom: .15rem; }
+.dual { position: relative; height: 30px; }
+.dual .rail { position: absolute; top: 13px; left: 0; right: 0; height: 4px; background: #ddd; border-radius: 2px; }
+.dual .fill { position: absolute; top: 13px; height: 4px; background: #2e7d32; border-radius: 2px; }
+.dual input[type=range] { position: absolute; left: 0; top: 6px; width: 100%; height: 18px; margin: 0; background: transparent; pointer-events: none; -webkit-appearance: none; appearance: none; }
+.dual input[type=range]::-webkit-slider-thumb { pointer-events: auto; -webkit-appearance: none; width: 17px; height: 17px; border-radius: 50%; background: #2e7d32; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); cursor: pointer; }
+.dual input[type=range]::-moz-range-thumb { pointer-events: auto; width: 13px; height: 13px; border-radius: 50%; background: #2e7d32; border: 2px solid #fff; box-shadow: 0 1px 3px rgba(0,0,0,.4); cursor: pointer; }
+button { padding: .45rem .8rem; font-size: .9rem; border: 1px solid var(--border); border-radius: 6px; background: #fff; cursor: pointer; }
+button:hover { background: #f2f2f2; }
+.tblwrap { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: .95rem; }
+th, td { border: 1px solid var(--border); padding: .45rem .6rem; text-align: left; vertical-align: top; }
+thead th { background: #f5f5f5; cursor: pointer; user-select: none; white-space: nowrap; }
+thead th .sub { display: block; font-weight: 400; font-size: .75rem; color: #777; }
+thead th .arw { color: #2e7d32; font-size: .7rem; }
+tbody tr:hover { background: #fafafa; }
+td img { width: 60px; height: auto; display: block; border-radius: 2px; }
+td a { color: inherit; text-decoration: none; display: block; }
+td a:hover .price { text-decoration: underline; }
+.price { font-weight: 600; white-space: nowrap; }
+.lz { display: block; font-size: .8rem; color: #555; }
+.lz.warn { background: #fff3cd; color: #7a5b00; border-radius: 4px; padding: 0 .3rem; display: inline-block; }
+.out { opacity: .35; }
+td.stand { font-size: .8rem; color: #777; white-space: nowrap; }
+.nocovers .covercol { display: none; }
+#count { color: #666; font-size: .85rem; }
+#loadfail { background: #fdecea; border: 1px solid #f5c6cb; border-radius: 6px; padding: .6rem; margin: .8rem 0; }
+</style>
+</head>
+<body>
+<h1>📚 Bücher zur Weihnachtswunschliste</h1>
+<p class="hint">In die Suchzeile einen oder mehrere Begriffe aus Titel oder Autor tippen. Preisfilter mit den beiden Reglern einstellen – ein Buch bleibt sichtbar, wenn es bei mindestens einem Shop im Preisrahmen liegt; der andere Preis wird dann ausgegraut. Klick auf eine Spaltenüberschrift sortiert. Preise und Lieferzeiten sind Momentaufnahmen (siehe Spalte „Stand“). Enthält eine Lieferzeit „Wochen“, wird sie gelb markiert.</p>
+<div id="controls">
+  <input id="filter" type="search" placeholder="Filter: Wörter aus Titel oder Autor …" autocomplete="off">
+  <div id="pricebox">
+    <div class="pricelabel">Preis: <strong id="plo">0 €</strong> – <strong id="phi">0 €</strong></div>
+    <div class="dual" id="dual">
+      <div class="rail"></div>
+      <div class="fill" id="fill"></div>
+      <input type="range" id="rmin" aria-label="Mindestpreis">
+      <input type="range" id="rmax" aria-label="Höchstpreis">
+    </div>
+  </div>
+  <button id="coverbtn" type="button">Cover verbergen</button>
+</div>
+<div id="loadfail" hidden>
+  Die Datei <code>buecher.csv</code> konnte nicht geladen werden (z.&nbsp;B. weil die Seite direkt von der Festplatte geöffnet wurde).
+  Bitte die Datei von Hand auswählen: <input type="file" id="file" accept=".csv,text/csv">
+</div>
+<p id="count"></p>
+<div class="tblwrap">
+<table>
+  <thead><tr>
+    <th class="covercol">Cover</th>
+    <th data-key="titel">Titel <span class="arw"></span></th>
+    <th data-key="autor">Autor <span class="arw"></span></th>
+    <th data-key="amazon_preis">Amazon <span class="sub">Preis · Lieferzeit</span> <span class="arw"></span></th>
+    <th data-key="thalia_preis">Thalia <span class="sub">Preis · Lieferzeit</span> <span class="arw"></span></th>
+    <th data-key="stand">Stand <span class="arw"></span></th>
+  </tr></thead>
+  <tbody id="tbody"></tbody>
+</table>
+</div>
+<script>
+'use strict';
+var PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="90"><rect width="60" height="90" fill="#ececec"/><text x="30" y="50" font-family="sans-serif" font-size="9" text-anchor="middle" fill="#999">kein Cover</text></svg>');
+var state = { rows: [], q: '', lo: 0, hi: 0, hiMax: 0, sortKey: 'titel', sortDir: 1, covers: true };
+
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+    return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+  });
+}
+function parsePrice(s) {
+  if (s == null) return null;
+  s = String(s).replace(/[€\s]/g, '').replace(',', '.');
+  if (!s) return null;
+  var p = parseFloat(s);
+  return isNaN(p) ? null : p;
+}
+function fmtPrice(p) {
+  return p == null ? '–' : p.toFixed(2).replace('.', ',') + ' €';
+}
+function fmtDate(s) {
+  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s == null ? '' : s).trim());
+  return m ? m[3] + '.' + m[2] + '.' + m[1] : String(s == null ? '' : s);
+}
+function parseCSV(text) {
+  text = text.replace(/^\uFEFF/, '');
+  var rows = [], row = [], field = '', inQ = false, i, c;
+  for (i = 0; i < text.length; i++) {
+    c = text[i];
+    if (inQ) {
+      if (c === '"') {
+        if (text[i + 1] === '"') { field += '"'; i++; } else { inQ = false; }
+      } else { field += c; }
+    } else if (c === '"') { inQ = true; }
+    else if (c === ',') { row.push(field); field = ''; }
+    else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field); field = '';
+      if (row.length > 1 || row[0] !== '') rows.push(row);
+      row = [];
+    } else { field += c; }
+  }
+  row.push(field);
+  if (row.length > 1 || row[0] !== '') rows.push(row);
+  return rows;
+}
+function toRows(records) {
+  var head = records[0].map(function (h) { return h.trim().toLowerCase(); });
+  return records.slice(1).map(function (r) {
+    var o = {};
+    head.forEach(function (h, i) { o[h] = (r[i] == null ? '' : r[i]).trim(); });
+    return {
+      titel: o.titel, autor: o.autor,
+      amazon_preis: parsePrice(o.amazon_preis), amazon_lieferzeit: o.amazon_lieferzeit,
+      amazon_url: o.amazon_url, amazon_cover: o.amazon_cover,
+      thalia_preis: parsePrice(o.thalia_preis), thalia_lieferzeit: o.thalia_lieferzeit,
+      thalia_url: o.thalia_url, stand: o.stand,
+      _aIn: true, _tIn: true
+    };
+  });
+}
+function coverFail(img) { img.onerror = null; img.src = PLACEHOLDER; }
+
+function setupSlider() {
+  var prices = [];
+  state.rows.forEach(function (r) {
+    if (r.amazon_preis != null) prices.push(r.amazon_preis);
+    if (r.thalia_preis != null) prices.push(r.thalia_preis);
+  });
+  var maxP = prices.length ? Math.max.apply(null, prices) : 100;
+  state.hiMax = Math.max(10, Math.ceil(maxP / 5) * 5);
+  var rmin = document.getElementById('rmin'), rmax = document.getElementById('rmax');
+  [rmin, rmax].forEach(function (el) {
+    el.min = 0; el.max = state.hiMax; el.step = 1;
+    el.addEventListener('input', updateSlider);
+  });
+  rmin.value = 0; rmax.value = state.hiMax;
+  updateSlider();
+}
+function updateSlider() {
+  var a = +document.getElementById('rmin').value, b = +document.getElementById('rmax').value;
+  state.lo = Math.min(a, b); state.hi = Math.max(a, b);
+  document.getElementById('plo').textContent = fmtPrice(state.lo);
+  document.getElementById('phi').textContent = fmtPrice(state.hi);
+  var fill = document.getElementById('fill');
+  fill.style.left = (state.lo / state.hiMax * 100) + '%';
+  fill.style.right = (100 - state.hi / state.hiMax * 100) + '%';
+  render();
+}
+function sortRows(rows) {
+  var k = state.sortKey, d = state.sortDir;
+  rows.sort(function (x, y) {
+    var a = x[k], b = y[k];
+    if (k === 'amazon_preis' || k === 'thalia_preis') {
+      if (a == null && b == null) return 0;
+      if (a == null) return 1;
+      if (b == null) return -1;
+      return (a - b) * d;
+    }
+    return String(a).localeCompare(String(b), 'de', { sensitivity: 'base' }) * d;
+  });
+}
+function shopCell(r, shop) {
+  var p = r[shop + '_preis'], t = r[shop + '_lieferzeit'], u = r[shop + '_url'];
+  var inRange = shop === 'amazon' ? r._aIn : r._tIn;
+  var cls = (p == null || !inRange) ? ' class="out"' : '';
+  var lz = t ? '<span class="lz' + (/wochen/i.test(t) ? ' warn' : '') + '">' + esc(t) + '</span>' : '';
+  var content = '<span class="price">' + fmtPrice(p) + '</span>' + lz;
+  return '<td' + cls + '>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + content + '</a>' : content) + '</td>';
+}
+function rowHTML(r) {
+  var cover = r.amazon_cover
+    ? '<img src="' + esc(r.amazon_cover) + '" alt="Cover: ' + esc(r.titel) + '" loading="lazy" onerror="coverFail(this)">'
+    : '<img src="' + PLACEHOLDER + '" alt="Kein Cover vorhanden">';
+  return '<tr>' +
+    '<td class="covercol">' + cover + '</td>' +
+    '<td>' + esc(r.titel) + '</td>' +
+    '<td>' + esc(r.autor) + '</td>' +
+    shopCell(r, 'amazon') +
+    shopCell(r, 'thalia') +
+    '<td class="stand">' + esc(fmtDate(r.stand)) + '</td>' +
+    '</tr>';
+}
+function render() {
+  var words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+  var rows = state.rows.filter(function (r) {
+    if (words.length) {
+      var hay = (r.titel + ' ' + r.autor).toLowerCase();
+      if (!words.some(function (w) { return hay.indexOf(w) !== -1; })) return false;
+    }
+    r._aIn = r.amazon_preis != null && r.amazon_preis >= state.lo && r.amazon_preis <= state.hi;
+    r._tIn = r.thalia_preis != null && r.thalia_preis >= state.lo && r.thalia_preis <= state.hi;
+    if (r.amazon_preis == null && r.thalia_preis == null) return true;
+    return r._aIn || r._tIn;
+  });
+  sortRows(rows);
+  document.getElementById('tbody').innerHTML = rows.map(rowHTML).join('');
+  document.getElementById('count').textContent = rows.length + ' von ' + state.rows.length + ' Büchern angezeigt';
+  document.querySelectorAll('thead th[data-key]').forEach(function (th) {
+    var arw = th.querySelector('.arw');
+    arw.textContent = th.dataset.key === state.sortKey ? (state.sortDir === 1 ? '▲' : '▼') : '';
+  });
+}
+function init(text) {
+  var records = parseCSV(text);
+  if (!records.length) return;
+  state.rows = toRows(records);
+  setupSlider();
+  render();
+}
+document.getElementById('filter').addEventListener('input', function (e) {
+  state.q = e.target.value;
+  render();
+});
+document.querySelectorAll('thead th[data-key]').forEach(function (th) {
+  th.addEventListener('click', function () {
+    var k = th.dataset.key;
+    if (state.sortKey === k) { state.sortDir = -state.sortDir; }
+    else { state.sortKey = k; state.sortDir = 1; }
+    render();
+  });
+});
+document.getElementById('coverbtn').addEventListener('click', function () {
+  state.covers = !state.covers;
+  document.body.classList.toggle('nocovers', !state.covers);
+  this.textContent = state.covers ? 'Cover verbergen' : 'Cover anzeigen';
+});
+document.getElementById('file').addEventListener('change', function (e) {
+  var f = e.target.files[0];
+  if (!f) return;
+  var reader = new FileReader();
+  reader.onload = function () {
+    document.getElementById('loadfail').hidden = true;
+    init(String(reader.result));
+  };
+  reader.readAsText(f, 'utf-8');
+});
+fetch('buecher.csv')
+  .then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); })
+  .then(init)
+  .catch(function () { document.getElementById('loadfail').hidden = false; });
+</script>
+</body>
+</html>
