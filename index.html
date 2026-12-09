@@ -85,8 +85,9 @@ td a:hover .price { text-decoration: underline; }
 <script>
 'use strict';
 var SLIDER_MAX = 50;
+var DEFAULT_MAX = 30;
 var PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="90"><rect width="60" height="90" fill="#ececec"/><text x="30" y="50" font-family="sans-serif" font-size="9" text-anchor="middle" fill="#999">kein Cover</text></svg>');
-var state = { rows: [], q: '', lo: 0, hi: SLIDER_MAX, sortKey: 'titel', sortDir: 1, covers: true };
+var state = { rows: [], q: '', lo: 0, hi: DEFAULT_MAX, sortKey: 'titel', sortDir: 1, covers: true };
 
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -184,7 +185,7 @@ function setupSlider() {
     el.min = 0; el.max = SLIDER_MAX; el.step = 1;
     el.addEventListener('input', updateSlider);
   });
-  rmin.value = 0; rmax.value = SLIDER_MAX;
+  rmin.value = 0; rmax.value = DEFAULT_MAX;
   updateSlider();
 }
 function updateSlider() {
@@ -245,7 +246,7 @@ function render() {
   });
   sortRows(rows);
   document.getElementById('tbody').innerHTML = rows.map(rowHTML).join('');
-  document.getElementById('count').textContent = rows.length + ' von ' + state.rows.length + ' Büchern angezeigt';
+  document.getElementById('count').innerHTML = '<strong>' + rows.length + '</strong> von <strong>' + state.rows.length + '</strong> Büchern angezeigt';
   document.querySelectorAll('thead th[data-key]').forEach(function (th) {
     var arw = th.querySelector('.arw');
     arw.textContent = th.dataset.key === state.sortKey ? (state.sortDir === 1 ? '▲' : '▼') : '';
