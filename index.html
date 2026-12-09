@@ -9,7 +9,9 @@
 * { box-sizing: border-box; }
 body { font-family: system-ui, -apple-system, "Segoe UI", sans-serif; margin: 0 auto; max-width: 64rem; padding: 1rem; color: #222; }
 h1 { font-size: 1.4rem; margin: .4rem 0; }
-.hint { color: #666; font-size: .85rem; margin: .2rem 0 .8rem; }
+details.hint { margin: .2rem 0 .8rem; }
+details.hint summary { cursor: pointer; color: #666; font-size: .85rem; }
+details.hint p { color: #666; font-size: .85rem; margin: .4rem 0; }
 #controls { display: flex; flex-wrap: wrap; gap: 1rem; align-items: center; margin: 0 0 .6rem; }
 #filter { flex: 1 1 16rem; padding: .45rem .6rem; font-size: 1rem; border: 1px solid var(--border); border-radius: 6px; }
 #pricebox { flex: 1 1 13rem; }
@@ -37,6 +39,7 @@ td a:hover .price { text-decoration: underline; }
 .price { font-weight: 600; white-space: nowrap; }
 .lz { display: block; font-size: .8rem; color: #555; }
 .lz.warn { background: #fff3cd; color: #7a5b00; border-radius: 4px; padding: 0 .3rem; display: inline-block; }
+.lz.late { background: #f8d7da; color: #842029; border-radius: 4px; padding: 0 .3rem; display: inline-block; }
 .out { opacity: .35; }
 .nocovers .covercol { display: none; }
 #count { color: #666; font-size: .85rem; }
@@ -45,7 +48,10 @@ td a:hover .price { text-decoration: underline; }
 </head>
 <body>
 <h1>📚 Bücher zur Weihnachtswunschliste</h1>
-<p class="hint">In die Suchzeile einen oder mehrere Begriffe aus Titel, Reihe oder Autor tippen. Preisfilter mit den beiden Reglern einstellen – ein Buch bleibt sichtbar, wenn es bei mindestens einem Shop im Preisrahmen liegt; der andere Preis wird dann ausgegraut. Zieht man den rechten Regler ganz nach rechts, ist der Rahmen unbegrenzt. Klick auf eine Spaltenüberschrift sortiert. Lieferzeiten sind als Tage hinterlegt und werden als Datum ab heute berechnet; ab zwei Wochen erscheinen sie gelb markiert.</p>
+<details class="hint"><summary>Wie funktioniert diese Seite?</summary>
+<p>In die Suchzeile einen oder mehrere Begriffe aus Titel, Reihe oder Autor tippen. Preisfilter mit den beiden Reglern einstellen – ein Buch bleibt sichtbar, wenn es bei mindestens einem Shop im Preisrahmen liegt; der andere Preis wird dann ausgegraut. Zieht man den rechten Regler ganz nach rechts, ist der Rahmen unbegrenzt. Klick auf eine Spaltenüberschrift sortiert.</p>
+<p>Lieferzeiten sind als Tage hinterlegt: bis 5 Tage gelten als Werktage (Montag bis Samstag, sonntags wird nicht geliefert), darüber als Kalendertage – das Datum wird ab heute berechnet. <span class="lz warn">Gelb</span> heißt: knapp oder fraglich, <span class="lz late">rot</span> heißt: kommt voraussichtlich nicht mehr vor Heiligabend an.</p>
+</details>
 <div id="controls">
   <input id="filter" type="search" placeholder="Filter: Wörter aus Titel, Reihe oder Autor …" autocomplete="off">
   <div id="pricebox">
@@ -97,19 +103,41 @@ function parsePrice(s) {
 function fmtPrice(p) {
   return p == null ? '–' : p.toFixed(2).replace('.', ',') + ' €';
 }
+var DAYS = (function () {
+  var arr = [], x = new Date(), i, d;
+  x.setHours(0, 0, 0, 0);
+  for (i = 0; i < 45; i++) {
+    d = new Date(x);
+    d.setDate(x.getDate() + i);
+    arr.push(d);
+  }
+  return arr;
+})();
+var CHRISTMAS = new Date(new Date().getFullYear(), 11, 24);
+function dateAfterWorkDays(n) {
+  var count = 0, i;
+  for (i = 1; i < DAYS.length; i++) {
+    if (DAYS[i].getDay() !== 0) count++;
+    if (count >= n) return DAYS[i];
+  }
+  return null;
+}
 function lzHTML(t) {
   var s = String(t == null ? '' : t).trim();
   if (!s) return '';
   var m = /^(\d+)\s*-\s*(\d+)$/.exec(s) || (/^\d+$/.test(s) ? [s, s, s] : null);
-  if (!m) return '<span class="lz">' + esc(s) + '</span>';
+  if (!m) return '<span class="lz late">' + esc(s) + '</span>';
   var d1 = Math.min(+m[1], +m[2]), d2 = Math.max(+m[1], +m[2]);
-  var f = function (d) {
-    var x = new Date();
-    x.setDate(x.getDate() + d);
-    return x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
-  };
-  var txt = d1 === d2 ? 'ca. ' + f(d1) : 'ca. ' + f(d1) + ' – ' + f(d2);
-  return '<span class="lz' + (d2 >= 14 ? ' warn' : '') + '">' + esc(txt) + '</span>';
+  var min = d1 <= 5 ? dateAfterWorkDays(d1) : DAYS[d1];
+  var max = d2 <= 5 ? dateAfterWorkDays(d2) : DAYS[d2];
+  if (!min) min = DAYS[Math.min(d1, DAYS.length - 1)];
+  if (!max) max = DAYS[Math.min(d2, DAYS.length - 1)];
+  var f = function (x) { return x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }); };
+  var txt = min.getTime() === max.getTime() ? 'ca. ' + f(min) : 'ca. ' + f(min) + ' – ' + f(max);
+  var cls = 'lz';
+  if (min.getTime() > CHRISTMAS.getTime()) cls += ' late';
+  else if (max.getTime() > CHRISTMAS.getTime() || d2 >= 14) cls += ' warn';
+  return '<span class="' + cls + '">' + esc(txt) + '</span>';
 }
 function parseCSV(text) {
   text = text.replace(/^\uFEFF/, '');

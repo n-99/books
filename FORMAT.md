@@ -12,7 +12,7 @@ anhängen → Commit), danach die Beispielzeilen mit „BEISPIEL“ im Titel lö
 | `reihe` | Optional: Reihe/Serie, erscheint kursiv unter dem Titel und wird mitgesucht. Leer lassen, wenn keine. |
 | `autor` | Autor/in |
 | `amazon_preis` | Preis in Euro, **Punkt** als Dezimalzeichen (z. B. `12.99`). Leer lassen, wenn nicht verfügbar. |
-| `amazon_lieferzeit_tage` | Lieferzeit in **Tagen**, entweder eine Zahl (`3`) oder ein Spann (`14-21` für „2-3 Wochen“). Die Seite berechnet daraus das voraussichtliche Lieferdatum ab heute; ab 14 Tagen wird es gelb markiert. Text wie `Vergriffen` wird unverändert angezeigt. |
+| `amazon_lieferzeit_tage` | Lieferzeit in **Tagen**, entweder eine Zahl (`3`) oder ein Spann (`14-21` für „2-3 Wochen“). Werte **bis 5 gelten als Werktage** (Montag bis Samstag, sonntags wird nicht geliefert), **ab 6 als Kalendertage**. Die Seite berechnet daraus das voraussichtliche Lieferdatum ab heute: gelb = spätestes Datum nach Heiligabend oder Spanne ab 2 Wochen; rot = frühestes Datum nach Heiligabend bzw. Text wie `Vergriffen`. |
 | `amazon_url` | Direkter Produktlink, bei Amazon meist `https://www.amazon.de/dp/<ASIN>` |
 | `amazon_cover` | Bild-URL des Covers: auf der Amazon-Produktseite mit der rechten Maustaste aufs Cover klicken → „Bild-Adresse kopieren“. Leer lassen = Platzhalter. |
 | `thalia_preis` | wie `amazon_preis` |
@@ -23,13 +23,16 @@ anhängen → Commit), danach die Beispielzeilen mit „BEISPIEL“ im Titel lö
 
 | Shop-Angabe | Wert in der CSV |
 |---|---|
-| „Auf Lager“ / „Lieferung in 1-2 Tagen“ | `1-2` |
+| „Auf Lager“ (1-3 Werktage) | `1-3` |
+| „Lieferung in 1-2 Tagen“ | `1-2` |
 | „Lieferung in 2-3 Tagen“ | `2-3` |
 | „Lieferung in 3-5 Tagen“ | `3-5` |
 | „Lieferung in 1 Woche“ | `7` |
 | „Lieferung in 1-2 Wochen“ | `7-14` |
 | „Lieferung in 2-3 Wochen“ | `14-21` |
 | „Vergriffen“ / „Nicht lieferbar“ | `Vergriffen` (Text) |
+
+Bei Unsicherheit großzügig runden: Minimum eher niedriger, Maximum eher höher ansetzen.
 
 ## Regeln
 
