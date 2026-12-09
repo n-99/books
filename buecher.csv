@@ -1,0 +1,6 @@
+titel,autor,amazon_preis,amazon_lieferzeit,amazon_url,amazon_cover,thalia_preis,thalia_lieferzeit,thalia_url,stand
+BEISPIEL – Der Weihnachtskarpfen,Max Mustermann,12.99,Lieferung in 2-3 Tagen,https://www.amazon.de/dp/BEISPIEL1,,14.99,2-3 Wochen,https://www.thalia.de/shop/home/artikeldetails/BEISPIEL1/,2026-12-06
+BEISPIEL – Die Geschichte vom Tannenzweig,Erika Musterfrau,9.49,Auf Lager,https://www.amazon.de/dp/BEISPIEL2,,,,,2026-12-07
+BEISPIEL – Schneegeschichten,Max Mustermann,24.00,Lieferung in 1-2 Wochen,https://www.amazon.de/dp/BEISPIEL3,,22.50,3-5 Tage,https://www.thalia.de/shop/home/artikeldetails/BEISPIEL3/,2026-12-07
+BEISPIEL – Plötzlich Weihnachten,Lisa Beispiel,18.90,Lieferung in 2-3 Tagen,https://www.amazon.de/dp/BEISPIEL4,,18.90,Vergriffen,,2026-12-08
+BEISPIEL – Ein Krimi zum Advent,Paul Vorlage,,,,,7.99,2-3 Wochen,https://www.thalia.de/shop/home/artikeldetails/BEISPIEL5/,2026-12-09
