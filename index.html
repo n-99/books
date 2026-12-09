@@ -32,11 +32,12 @@ tbody tr:hover { background: #fafafa; }
 td img { width: 60px; height: auto; display: block; border-radius: 2px; }
 td a { color: inherit; text-decoration: none; display: block; }
 td a:hover .price { text-decoration: underline; }
+.titel { display: block; }
+.reihe { display: block; font-style: italic; font-size: .8rem; color: #666; }
 .price { font-weight: 600; white-space: nowrap; }
 .lz { display: block; font-size: .8rem; color: #555; }
 .lz.warn { background: #fff3cd; color: #7a5b00; border-radius: 4px; padding: 0 .3rem; display: inline-block; }
 .out { opacity: .35; }
-td.stand { font-size: .8rem; color: #777; white-space: nowrap; }
 .nocovers .covercol { display: none; }
 #count { color: #666; font-size: .85rem; }
 #loadfail { background: #fdecea; border: 1px solid #f5c6cb; border-radius: 6px; padding: .6rem; margin: .8rem 0; }
@@ -44,11 +45,11 @@ td.stand { font-size: .8rem; color: #777; white-space: nowrap; }
 </head>
 <body>
 <h1>📚 Bücher zur Weihnachtswunschliste</h1>
-<p class="hint">In die Suchzeile einen oder mehrere Begriffe aus Titel oder Autor tippen. Preisfilter mit den beiden Reglern einstellen – ein Buch bleibt sichtbar, wenn es bei mindestens einem Shop im Preisrahmen liegt; der andere Preis wird dann ausgegraut. Klick auf eine Spaltenüberschrift sortiert. Preise und Lieferzeiten sind Momentaufnahmen (siehe Spalte „Stand“). Enthält eine Lieferzeit „Wochen“, wird sie gelb markiert.</p>
+<p class="hint">In die Suchzeile einen oder mehrere Begriffe aus Titel, Reihe oder Autor tippen. Preisfilter mit den beiden Reglern einstellen – ein Buch bleibt sichtbar, wenn es bei mindestens einem Shop im Preisrahmen liegt; der andere Preis wird dann ausgegraut. Zieht man den rechten Regler ganz nach rechts, ist der Rahmen unbegrenzt. Klick auf eine Spaltenüberschrift sortiert. Lieferzeiten sind als Tage hinterlegt und werden als Datum ab heute berechnet; ab zwei Wochen erscheinen sie gelb markiert.</p>
 <div id="controls">
-  <input id="filter" type="search" placeholder="Filter: Wörter aus Titel oder Autor …" autocomplete="off">
+  <input id="filter" type="search" placeholder="Filter: Wörter aus Titel, Reihe oder Autor …" autocomplete="off">
   <div id="pricebox">
-    <div class="pricelabel">Preis: <strong id="plo">0 €</strong> – <strong id="phi">0 €</strong></div>
+    <div class="pricelabel">Preis: <strong id="plo">0 €</strong> – <strong id="phi">unbegrenzt</strong></div>
     <div class="dual" id="dual">
       <div class="rail"></div>
       <div class="fill" id="fill"></div>
@@ -69,17 +70,17 @@ td.stand { font-size: .8rem; color: #777; white-space: nowrap; }
     <th class="covercol">Cover</th>
     <th data-key="titel">Titel <span class="arw"></span></th>
     <th data-key="autor">Autor <span class="arw"></span></th>
-    <th data-key="amazon_preis">Amazon <span class="sub">Preis · Lieferzeit</span> <span class="arw"></span></th>
-    <th data-key="thalia_preis">Thalia <span class="sub">Preis · Lieferzeit</span> <span class="arw"></span></th>
-    <th data-key="stand">Stand <span class="arw"></span></th>
+    <th data-key="amazon_preis">Amazon <span class="sub">Preis · Lieferung</span> <span class="arw"></span></th>
+    <th data-key="thalia_preis">Thalia <span class="sub">Preis · Lieferung</span> <span class="arw"></span></th>
   </tr></thead>
   <tbody id="tbody"></tbody>
 </table>
 </div>
 <script>
 'use strict';
+var SLIDER_MAX = 50;
 var PLACEHOLDER = 'data:image/svg+xml;utf8,' + encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="60" height="90"><rect width="60" height="90" fill="#ececec"/><text x="30" y="50" font-family="sans-serif" font-size="9" text-anchor="middle" fill="#999">kein Cover</text></svg>');
-var state = { rows: [], q: '', lo: 0, hi: 0, hiMax: 0, sortKey: 'titel', sortDir: 1, covers: true };
+var state = { rows: [], q: '', lo: 0, hi: SLIDER_MAX, sortKey: 'titel', sortDir: 1, covers: true };
 
 function esc(s) {
   return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -96,9 +97,19 @@ function parsePrice(s) {
 function fmtPrice(p) {
   return p == null ? '–' : p.toFixed(2).replace('.', ',') + ' €';
 }
-function fmtDate(s) {
-  var m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(String(s == null ? '' : s).trim());
-  return m ? m[3] + '.' + m[2] + '.' + m[1] : String(s == null ? '' : s);
+function lzHTML(t) {
+  var s = String(t == null ? '' : t).trim();
+  if (!s) return '';
+  var m = /^(\d+)\s*-\s*(\d+)$/.exec(s) || (/^\d+$/.test(s) ? [s, s, s] : null);
+  if (!m) return '<span class="lz">' + esc(s) + '</span>';
+  var d1 = Math.min(+m[1], +m[2]), d2 = Math.max(+m[1], +m[2]);
+  var f = function (d) {
+    var x = new Date();
+    x.setDate(x.getDate() + d);
+    return x.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' });
+  };
+  var txt = d1 === d2 ? 'ca. ' + f(d1) : 'ca. ' + f(d1) + ' – ' + f(d2);
+  return '<span class="lz' + (d2 >= 14 ? ' warn' : '') + '">' + esc(txt) + '</span>';
 }
 function parseCSV(text) {
   text = text.replace(/^\uFEFF/, '');
@@ -128,11 +139,11 @@ function toRows(records) {
     var o = {};
     head.forEach(function (h, i) { o[h] = (r[i] == null ? '' : r[i]).trim(); });
     return {
-      titel: o.titel, autor: o.autor,
-      amazon_preis: parsePrice(o.amazon_preis), amazon_lieferzeit: o.amazon_lieferzeit,
+      titel: o.titel, reihe: o.reihe, autor: o.autor,
+      amazon_preis: parsePrice(o.amazon_preis), amazon_lieferzeit_tage: o.amazon_lieferzeit_tage,
       amazon_url: o.amazon_url, amazon_cover: o.amazon_cover,
-      thalia_preis: parsePrice(o.thalia_preis), thalia_lieferzeit: o.thalia_lieferzeit,
-      thalia_url: o.thalia_url, stand: o.stand,
+      thalia_preis: parsePrice(o.thalia_preis), thalia_lieferzeit_tage: o.thalia_lieferzeit_tage,
+      thalia_url: o.thalia_url,
       _aIn: true, _tIn: true
     };
   });
@@ -140,29 +151,22 @@ function toRows(records) {
 function coverFail(img) { img.onerror = null; img.src = PLACEHOLDER; }
 
 function setupSlider() {
-  var prices = [];
-  state.rows.forEach(function (r) {
-    if (r.amazon_preis != null) prices.push(r.amazon_preis);
-    if (r.thalia_preis != null) prices.push(r.thalia_preis);
-  });
-  var maxP = prices.length ? Math.max.apply(null, prices) : 100;
-  state.hiMax = Math.max(10, Math.ceil(maxP / 5) * 5);
   var rmin = document.getElementById('rmin'), rmax = document.getElementById('rmax');
   [rmin, rmax].forEach(function (el) {
-    el.min = 0; el.max = state.hiMax; el.step = 1;
+    el.min = 0; el.max = SLIDER_MAX; el.step = 1;
     el.addEventListener('input', updateSlider);
   });
-  rmin.value = 0; rmax.value = state.hiMax;
+  rmin.value = 0; rmax.value = SLIDER_MAX;
   updateSlider();
 }
 function updateSlider() {
   var a = +document.getElementById('rmin').value, b = +document.getElementById('rmax').value;
   state.lo = Math.min(a, b); state.hi = Math.max(a, b);
   document.getElementById('plo').textContent = fmtPrice(state.lo);
-  document.getElementById('phi').textContent = fmtPrice(state.hi);
+  document.getElementById('phi').textContent = state.hi >= SLIDER_MAX ? 'unbegrenzt' : fmtPrice(state.hi);
   var fill = document.getElementById('fill');
-  fill.style.left = (state.lo / state.hiMax * 100) + '%';
-  fill.style.right = (100 - state.hi / state.hiMax * 100) + '%';
+  fill.style.left = (state.lo / SLIDER_MAX * 100) + '%';
+  fill.style.right = (100 - state.hi / SLIDER_MAX * 100) + '%';
   render();
 }
 function sortRows(rows) {
@@ -179,35 +183,35 @@ function sortRows(rows) {
   });
 }
 function shopCell(r, shop) {
-  var p = r[shop + '_preis'], t = r[shop + '_lieferzeit'], u = r[shop + '_url'];
+  var p = r[shop + '_preis'], t = r[shop + '_lieferzeit_tage'], u = r[shop + '_url'];
   var inRange = shop === 'amazon' ? r._aIn : r._tIn;
   var cls = (p == null || !inRange) ? ' class="out"' : '';
-  var lz = t ? '<span class="lz' + (/wochen/i.test(t) ? ' warn' : '') + '">' + esc(t) + '</span>' : '';
-  var content = '<span class="price">' + fmtPrice(p) + '</span>' + lz;
+  var content = '<span class="price">' + fmtPrice(p) + '</span>' + lzHTML(t);
   return '<td' + cls + '>' + (u ? '<a href="' + esc(u) + '" target="_blank" rel="noopener">' + content + '</a>' : content) + '</td>';
 }
 function rowHTML(r) {
   var cover = r.amazon_cover
     ? '<img src="' + esc(r.amazon_cover) + '" alt="Cover: ' + esc(r.titel) + '" loading="lazy" onerror="coverFail(this)">'
     : '<img src="' + PLACEHOLDER + '" alt="Kein Cover vorhanden">';
+  var reihe = r.reihe ? '<span class="reihe">' + esc(r.reihe) + '</span>' : '';
   return '<tr>' +
     '<td class="covercol">' + cover + '</td>' +
-    '<td>' + esc(r.titel) + '</td>' +
+    '<td><span class="titel">' + esc(r.titel) + '</span>' + reihe + '</td>' +
     '<td>' + esc(r.autor) + '</td>' +
     shopCell(r, 'amazon') +
     shopCell(r, 'thalia') +
-    '<td class="stand">' + esc(fmtDate(r.stand)) + '</td>' +
     '</tr>';
 }
 function render() {
   var words = state.q.toLowerCase().split(/\s+/).filter(Boolean);
+  var hiBound = state.hi >= SLIDER_MAX ? Infinity : state.hi;
   var rows = state.rows.filter(function (r) {
     if (words.length) {
-      var hay = (r.titel + ' ' + r.autor).toLowerCase();
+      var hay = (r.titel + ' ' + r.reihe + ' ' + r.autor).toLowerCase();
       if (!words.some(function (w) { return hay.indexOf(w) !== -1; })) return false;
     }
-    r._aIn = r.amazon_preis != null && r.amazon_preis >= state.lo && r.amazon_preis <= state.hi;
-    r._tIn = r.thalia_preis != null && r.thalia_preis >= state.lo && r.thalia_preis <= state.hi;
+    r._aIn = r.amazon_preis != null && r.amazon_preis >= state.lo && r.amazon_preis <= hiBound;
+    r._tIn = r.thalia_preis != null && r.thalia_preis >= state.lo && r.thalia_preis <= hiBound;
     if (r.amazon_preis == null && r.thalia_preis == null) return true;
     return r._aIn || r._tIn;
   });
