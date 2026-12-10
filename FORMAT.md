@@ -36,6 +36,10 @@ Bei Unsicherheit großzügig runden: Minimum eher niedriger, Maximum eher höher
 
 ## Regeln
 
+- Sonderzeichen (ä, ö, ü, ß, œ, é …) immer direkt eingeben – niemals durch `?` oder
+  Buchstabenkombinationen ersetzen. Die Datei muss als **UTF-8** gespeichert werden
+  (GitHub-Webeditor tut das automatisch; bei Excel „CSV UTF-8“ wählen).
+
 - Kodierung UTF-8, Komma als Spaltentrenner. Enthält ein Feld ein Komma, in
   doppelte Anführungszeichen setzen: `"Titel, der ein Komma hat"`.
 - Nicht verfügbare Felder leer lassen (z. B. kein Thalia-Preis, wenn vergriffen –
