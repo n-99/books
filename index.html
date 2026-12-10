@@ -50,7 +50,7 @@ td a:hover .price { text-decoration: underline; }
 <body>
 <h1>📚 Bücher zur Weihnachtswunschliste</h1>
 <details class="hint"><summary>Wie funktioniert diese Seite?</summary>
-<p>In die Suchzeile einen oder mehrere Begriffe aus Titel, Reihe oder Autor tippen. Preisfilter mit den beiden Reglern einstellen – ein Buch bleibt sichtbar, wenn es bei mindestens einem Shop im Preisrahmen liegt; der andere Preis wird dann ausgegraut. Zieht man den rechten Regler ganz nach rechts, ist der Rahmen unbegrenzt. Klick auf eine Spaltenüberschrift sortiert.</p>
+<p>In die Suchzeile einen oder mehrere Begriffe aus Titel, Reihe oder Autor tippen – angezeigt werden nur Bücher, die <strong>alle</strong> Begriffe enthalten. Preisfilter mit den beiden Reglern einstellen – ein Buch bleibt sichtbar, wenn es bei mindestens einem Shop im Preisrahmen liegt; der andere Preis wird dann ausgegraut. Zieht man den rechten Regler ganz nach rechts, ist der Rahmen unbegrenzt. Klick auf eine Spaltenüberschrift sortiert.</p>
 <p>Lieferzeiten sind als Tage hinterlegt: bis 5 Tage gelten als Werktage (Montag bis Samstag, sonntags wird nicht geliefert), darüber als Kalendertage – das Datum wird ab heute berechnet. <span class="lz warn">Gelb</span> heißt: knapp oder fraglich, <span class="lz late">rot</span> heißt: kommt voraussichtlich nicht mehr vor Heiligabend an.</p>
 </details>
 <div id="controls">
@@ -238,7 +238,7 @@ function render() {
   var rows = state.rows.filter(function (r) {
     if (words.length) {
       var hay = (r.titel + ' ' + r.reihe + ' ' + r.autor).toLowerCase();
-      if (!words.some(function (w) { return hay.indexOf(w) !== -1; })) return false;
+      if (!words.every(function (w) { return hay.indexOf(w) !== -1; })) return false;
     }
     r._aIn = r.amazon_preis != null && r.amazon_preis >= state.lo && r.amazon_preis <= hiBound;
     r._tIn = r.thalia_preis != null && r.thalia_preis >= state.lo && r.thalia_preis <= hiBound;
